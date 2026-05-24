@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Facturación Simple</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a href="/" class="brand">Facturación Simple</a>
+      <ul class="nav-links">
+        <li><a href="/">Inicio</a></li>
+        <li><a href="/facturas.html">Facturas</a></li>
+        <li><a href="/factura-form.html">Nueva Factura</a></li>
+        <li><a href="/enlaces.html">Enlaces Útiles</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1>Panel de Control</h1>
+
+    <div class="stats" id="stats">
+      <div class="stat-card">
+        <span class="stat-number" id="totalFacturas">—</span>
+        <span class="stat-label">Total Facturas</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="totalMonto">—</span>
+        <span class="stat-label">Suma Total ($)</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-number" id="promedioMonto">—</span>
+        <span class="stat-label">Promedio por Factura ($)</span>
+      </div>
+    </div>
+
+    <section>
+      <h2>Últimas Facturas</h2>
+      <table class="table" id="ultimasFacturas">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>RFC</th>
+            <th>Fecha</th>
+            <th>Monto</th>
+          </tr>
+        </thead>
+        <tbody id="tablaBody">
+          <tr><td colspan="4">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    async function cargarStats() {
+      try {
+        const res = await fetch('/api/facturas');
+        const facturas = await res.json();
+
+        document.getElementById('totalFacturas').textContent = facturas.length;
+
+        const suma = facturas.reduce((acc, f) => acc + Number(f.monto), 0);
+        document.getElementById('totalMonto').textContent = '$' + suma.toLocaleString('es-MX', { minimumFractionDigits: 2 });
+        document.getElementById('promedioMonto').textContent = facturas.length
+          ? '$' + (suma / facturas.length).toLocaleString('es-MX', { minimumFractionDigits: 2 })
+          : '$0.00';
+
+        const tbody = document.getElementById('tablaBody');
+        const ultimas = facturas.slice(0, 5);
+        tbody.innerHTML = ultimas.length
+          ? ultimas.map(f => `<tr>
+              <td>${f.cliente}</td>
+              <td>${f.rfc}</td>
+              <td>${f.fecha}</td>
+              <td>$${Number(f.monto).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</td>
+            </tr>`).join('')
+          : '<tr><td colspan="4">No hay facturas registradas</td></tr>';
+      } catch (err) {
+        document.getElementById('tablaBody').innerHTML = '<tr><td colspan="4">Error al cargar datos</td></tr>';
+      }
+    }
+
+    cargarStats();
+  </script>
+</body>
+</html>

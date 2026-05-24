@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nueva Factura - Facturación Simple</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a href="/" class="brand">Facturación Simple</a>
+      <ul class="nav-links">
+        <li><a href="/">Inicio</a></li>
+        <li><a href="/facturas.html">Facturas</a></li>
+        <li><a href="/factura-form.html">Nueva Factura</a></li>
+        <li><a href="/enlaces.html">Enlaces Útiles</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1 id="formTitle">Nueva Factura</h1>
+    <form id="formFactura">
+      <label for="cliente">Cliente</label>
+      <input type="text" id="cliente" required>
+
+      <label for="rfc">RFC</label>
+      <div class="rfc-group">
+        <input type="text" id="rfc" maxlength="13" placeholder="Ej: XAXX010101000" required>
+        <button type="button" class="btn btn-sm" id="btnValidarRFC">Validar RFC</button>
+      </div>
+      <small id="rfcStatus"></small>
+
+      <label for="fecha">Fecha</label>
+      <input type="date" id="fecha" required>
+
+      <label for="monto">Monto ($)</label>
+      <input type="number" id="monto" step="0.01" min="0" required>
+
+      <label for="concepto">Concepto</label>
+      <textarea id="concepto"></textarea>
+
+      <div class="form-actions">
+        <button type="submit" class="btn" id="btnSubmit">Guardar Factura</button>
+        <a href="/facturas.html" class="btn btn-secondary">Cancelar</a>
+      </div>
+    </form>
+    <div id="mensaje"></div>
+  </main>
+
+  <script>
+    const API = '/api/facturas';
+    let rfcValidado = false;
+
+    document.getElementById('rfc').addEventListener('input', () => { rfcValidado = false; });
+
+    document.getElementById('btnValidarRFC').addEventListener('click', async () => {
+      const rfc = document.getElementById('rfc').value.trim();
+      const status = document.getElementById('rfcStatus');
+      if (!rfc) {
+        status.textContent = 'Ingresa un RFC primero';
+        status.style.color = 'red';
+        return;
+      }
+      status.textContent = 'Validando con el SAT...';
+      status.style.color = '#666';
+      document.getElementById('btnValidarRFC').disabled = true;
+
+      try {
+        const res = await fetch(API + '/validar-rfc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rfc }),
+        });
+        const data = await res.json();
+        if (data.valido === true) {
+          status.textContent = '✓ RFC válido en el SAT';
+          status.style.color = 'green';
+          rfcValidado = true;
+        } else if (data.valido === null) {
+          status.textContent = '⚠ ' + data.mensaje;
+          status.style.color = 'orange';
+          rfcValidado = true;
+        } else {
+          status.textContent = '✗ ' + data.mensaje;
+          status.style.color = 'red';
+          rfcValidado = false;
+        }
+      } catch (err) {
+        status.textContent = 'Error de conexión al validar RFC';
+        status.style.color = 'red';
+      } finally {
+        document.getElementById('btnValidarRFC').disabled = false;
+      }
+    });
+
+    document.getElementById('formFactura').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = {
+        cliente: document.getElementById('cliente').value,
+        rfc: document.getElementById('rfc').value.trim(),
+        fecha: document.getElementById('fecha').value,
+        monto: parseFloat(document.getElementById('monto').value),
+        concepto: document.getElementById('concepto').value,
+      };
+
+      try {
+        const res = await fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        if (res.ok) {
+          document.getElementById('mensaje').innerHTML = '<div class="success">Factura guardada correctamente</div>';
+          document.getElementById('formFactura').reset();
+          rfcValidado = false;
+          document.getElementById('rfcStatus').textContent = '';
+        } else {
+          const err = await res.json();
+          document.getElementById('mensaje').innerHTML = `<div class="error">Error: ${err.error}</div>`;
+        }
+      } catch (err) {
+        document.getElementById('mensaje').innerHTML = `<div class="error">Error de conexión</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
