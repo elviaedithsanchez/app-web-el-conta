@@ -1,10 +1,8 @@
 const express = require('express');
-const { validarRFC } = require('../services/satScraper');
 
 module.exports = (Factura) => {
   const router = express.Router();
 
-  // GET /api/facturas — listar todas
   router.get('/', async (req, res) => {
     try {
       const facturas = await Factura.findAll({ order: [['fecha', 'DESC']] });
@@ -14,7 +12,6 @@ module.exports = (Factura) => {
     }
   });
 
-  // GET /api/facturas/:id — obtener una
   router.get('/:id', async (req, res) => {
     try {
       const factura = await Factura.findByPk(req.params.id);
@@ -25,7 +22,6 @@ module.exports = (Factura) => {
     }
   });
 
-  // POST /api/facturas — crear
   router.post('/', async (req, res) => {
     try {
       const { cliente, rfc, fecha, monto, concepto } = req.body;
@@ -36,7 +32,6 @@ module.exports = (Factura) => {
     }
   });
 
-  // PUT /api/facturas/:id — actualizar
   router.put('/:id', async (req, res) => {
     try {
       const factura = await Factura.findByPk(req.params.id);
@@ -49,7 +44,6 @@ module.exports = (Factura) => {
     }
   });
 
-  // DELETE /api/facturas/:id — eliminar
   router.delete('/:id', async (req, res) => {
     try {
       const factura = await Factura.findByPk(req.params.id);
@@ -59,14 +53,6 @@ module.exports = (Factura) => {
     } catch (err) {
       res.status(500).json({ error: err.message });
     }
-  });
-
-  // POST /api/validar-rfc — validar RFC contra el SAT
-  router.post('/validar-rfc', async (req, res) => {
-    const { rfc } = req.body;
-    if (!rfc) return res.status(400).json({ error: 'RFC es requerido' });
-    const resultado = await validarRFC(rfc);
-    res.json(resultado);
   });
 
   return router;

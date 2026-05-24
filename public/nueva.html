@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nueva Factura - El Conta</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container">
+      <a href="/" class="brand">El Conta</a>
+      <ul class="nav-links">
+        <li><a href="/">Facturas</a></li>
+        <li><a href="/nueva.html">Nueva Factura</a></li>
+        <li><a href="/enlaces.html">Enlaces Utiles</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="container">
+    <h1 id="formTitle">Nueva Factura</h1>
+    <form id="formFactura">
+      <input type="hidden" id="editId" value="">
+
+      <label for="cliente">Cliente</label>
+      <input type="text" id="cliente" required>
+
+      <label for="rfc">RFC</label>
+      <input type="text" id="rfc" maxlength="13" placeholder="Ej: XAXX010101000" required>
+
+      <label for="fecha">Fecha</label>
+      <input type="date" id="fecha" required>
+
+      <label for="monto">Monto ($)</label>
+      <input type="number" id="monto" step="0.01" min="0" required>
+
+      <label for="concepto">Concepto</label>
+      <textarea id="concepto"></textarea>
+
+      <div class="form-actions">
+        <button type="submit" class="btn" id="btnSubmit">Guardar</button>
+        <a href="/" class="btn btn-secondary">Cancelar</a>
+      </div>
+    </form>
+    <div id="mensaje"></div>
+  </main>
+
+  <script>
+    const API = '/api/facturas';
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+
+    async function cargarParaEditar() {
+      if (!id) return;
+      try {
+        const res = await fetch(API + '/' + id);
+        if (!res.ok) return;
+        const f = await res.json();
+        document.getElementById('editId').value = f.id;
+        document.getElementById('cliente').value = f.cliente;
+        document.getElementById('rfc').value = f.rfc;
+        document.getElementById('fecha').value = f.fecha;
+        document.getElementById('monto').value = f.monto;
+        document.getElementById('concepto').value = f.concepto || '';
+        document.getElementById('formTitle').textContent = 'Editar Factura #' + f.id;
+        document.getElementById('btnSubmit').textContent = 'Actualizar';
+        document.title = 'Editar Factura - El Conta';
+      } catch (err) {
+        document.getElementById('mensaje').innerHTML = '<div class="error">No se pudo cargar la factura</div>';
+      }
+    }
+
+    document.getElementById('formFactura').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const data = {
+        cliente: document.getElementById('cliente').value,
+        rfc: document.getElementById('rfc').value.trim(),
+        fecha: document.getElementById('fecha').value,
+        monto: parseFloat(document.getElementById('monto').value),
+        concepto: document.getElementById('concepto').value,
+      };
+      const url = editId ? API + '/' + editId : API;
+      const method = editId ? 'PUT' : 'POST';
+      try {
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        if (res.ok) {
+          window.location.href = '/';
+        } else {
+          const err = await res.json();
+          document.getElementById('mensaje').innerHTML = `<div class="error">Error: ${err.error}</div>`;
+        }
+      } catch (err) {
+        document.getElementById('mensaje').innerHTML = `<div class="error">Error de conexion</div>`;
+      }
+    });
+
+    cargarParaEditar();
+  </script>
+</body>
+</html>
